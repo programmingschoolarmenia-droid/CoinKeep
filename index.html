@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Coin Keep">
+  <meta name="theme-color" content="#0d0820">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+  <title>Coin Keep</title>
+</head>
+<body>
+  <div id="app">
+    <main id="views">
+      <section class="view active" id="view-home" aria-label="Home"></section>
+      <section class="view" id="view-history" aria-label="History"></section>
+      <section class="view" id="view-categories" aria-label="Categories"></section>
+    </main>
+    <nav id="tabbar" class="pbox" aria-label="Main"></nav>
+  </div>
+  <div id="sheet-layer"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="fx-text" aria-hidden="true"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="splash" aria-hidden="true"><div class="splash-coin"></div></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
