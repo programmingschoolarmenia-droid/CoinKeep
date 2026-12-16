@@ -318,3 +318,49 @@ export function sparkleAt(x, y) {
   for (let i = 0; i < 4; i++) sparkle(x + rand(-24, 24), y + rand(-18, 18), i * 0.06);
   bits(x, y, 14, PARTY, { up: 260, spread: 130, life: 0.9 });
 }
+
+// ---------- debts: boss battles ----------
+
+const HIT_WORDS = ['POW!', 'BAM!', 'WHACK!', 'CRIT!', 'SMASH!', 'HIT!'];
+
+/** A payment lands on a debt monster at (x, y). */
+export function hitFx(x, y, dmgText) {
+  flash('gold');
+  for (let i = 0; i < 3; i++) sparkle(x + rand(-30, 30), y + rand(-24, 12), i * 0.05);
+  bits(x, y, 18, GOLD, { up: 300, spread: 160, life: 0.9 });
+  floatText(dmgText, x, y - 20, 'dmg', 3);
+  banner(pick(HIT_WORDS), 'inc', y - 90);
+}
+
+/** A debt is fully paid: the monster bursts. */
+export function defeatFx(x, y) {
+  poof(x, y);
+  poof(x - 18, y + 6, 0.08);
+  poof(x + 18, y + 4, 0.14);
+  bits(x, y, 50, PARTY, { up: 520, spread: 240, life: 1.5 });
+  for (let i = 0; i < 7; i++) sparkle(x + rand(-80, 80), y - rand(0, 90), i * 0.07);
+  banner('DEFEATED!', 'inc', y - 110);
+}
+
+/** Every debt is closed. */
+export function victoryFx() {
+  flash('gold');
+  for (let w = 0; w < 4; w++) {
+    setTimeout(() => {
+      const x = rand(VW * 0.15, VW * 0.85);
+      const y = rand(VH * 0.2, VH * 0.5);
+      bits(x, y, 60, PARTY, { up: 620, spread: 260, life: 1.8 });
+      for (let i = 0; i < 6; i++) sparkle(x + rand(-90, 90), y + rand(-70, 70), i * 0.06);
+    }, w * 380);
+  }
+  for (let i = 0; i < 30; i++) {
+    const sx = rand(12, VW - 12);
+    const vy = rand(260, 420);
+    add({
+      delay: rand(0, 1.6), life: 3, x: sx, y: -20, t0: rand(0, 1),
+      update(p, dt) { if (p.age < p.delay) return true; p.y += vy * dt; return p.y < VH + 30; },
+      draw(p) { drawCoin(p.x, p.y, p.age + p.t0); },
+    });
+  }
+  banner('DEBT FREE!', 'inc', VH * 0.32);
+}

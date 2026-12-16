@@ -188,7 +188,7 @@ export function tweenNumber(el, from, to, { dur = 900, delay = 0, format, scaleF
 /** Visual press feedback for any tappable pixel element. */
 export function bindPress(root) {
   root.addEventListener('touchstart', e => {
-    const t = e.target.closest('.pbtn, .tile, .chip, .icon-btn, .key, .tab, .row-main, .seg-btn, .cal-day, .month-cell');
+    const t = e.target.closest('.pbtn, .tile, .chip, .icon-btn, .key, .tab, .row-main, .seg-btn, .cal-day, .month-cell, .boss-main, .new-debt, .toggle-row');
     if (t) t.classList.add('pressed');
   }, { passive: true });
   const clear = () => document.querySelectorAll('.pressed').forEach(x => x.classList.remove('pressed'));

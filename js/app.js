@@ -5,6 +5,7 @@ import { Scene } from './scene.js';
 import { incomeFx, expenseFx, chestHop, poofAt, sparkleAt } from './fx.js';
 import { h, replay, openSheet, confirmDialog, toast, tweenNumber, bindPress } from './ui.js';
 import * as T from './time.js';
+import { buildDebts, renderDebts, isBusy as debtsBusy } from './debts.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const TYPE_LABEL = { income: 'INCOME', expense: 'EXPENSE' };
@@ -17,7 +18,7 @@ const ui = {
   freshId: null,
   catType: 'expense',
   catEdit: false,
-  dirty: { history: true, categories: true },
+  dirty: { history: true, categories: true, debts: true },
 };
 if (!['day', 'week', 'month'].includes(ui.mode)) ui.mode = 'month';
 
@@ -122,6 +123,7 @@ async function deleteTx(tx, row) {
 
 const TABS = [
   { id: 'home', label: 'HOME', icon: 'home' },
+  { id: 'debts', label: 'DEBTS', icon: 'sword' },
   { id: 'history', label: 'HISTORY', icon: 'ledger' },
   { id: 'categories', label: 'CATEGORIES', icon: 'tiles' },
 ];
@@ -169,6 +171,7 @@ function showView(id) {
   if (id === 'home') scene.start(); else scene.stop();
   if (id === 'history' && ui.dirty.history) renderHistory(true);
   if (id === 'categories' && ui.dirty.categories) renderCategories(true);
+  if (id === 'debts' && ui.dirty.debts) { ui.dirty.debts = false; renderDebts(true); }
 }
 
 // ============================================================
@@ -1088,9 +1091,11 @@ store.subscribe(evt => {
   if (evt.error === 'save') { toast('PHONE STORAGE IS FULL', 'bad'); return; }
   ui.dirty.history = true;
   ui.dirty.categories = true;
+  ui.dirty.debts = true;
   if (!evt.added) renderHome({});
   if (ui.view === 'history') renderHistory(false);
   if (ui.view === 'categories') renderCategories(false);
+  if (ui.view === 'debts' && !debtsBusy()) { ui.dirty.debts = false; renderDebts(false); }
 });
 
 function boot() {
@@ -1098,6 +1103,7 @@ function boot() {
   buildHome();
   buildHistory();
   buildCategories();
+  buildDebts($('#view-debts'));
   bindPress(document.body);
   renderHome({ animateList: true });
   scene.start();
@@ -1116,6 +1122,8 @@ function boot() {
       }
       if (ui.view === 'home') scene.start();
       if (ui.view === 'history') renderHistory(false);
+      if (ui.view === 'debts' && !debtsBusy()) renderDebts(false);
+      else ui.dirty.debts = true;
     }
   });
 
@@ -1128,6 +1136,8 @@ function boot() {
       renderHome({});
       ui.dirty.history = true;
       if (ui.view === 'history') renderHistory(false);
+      ui.dirty.debts = true;
+      if (ui.view === 'debts' && !debtsBusy()) { ui.dirty.debts = false; renderDebts(false); }
     }, 150);
   });
 

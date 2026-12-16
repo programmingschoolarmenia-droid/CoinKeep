@@ -20,6 +20,16 @@ deleting the app icon from your Home Screen.
 2. Netlify → your site → **Deploys** → drag the folder onto the page again.
 3. Open the app on your phone, close it, open it again: the new version loads. Your data stays.
 
+## Debts
+
+The DEBTS tab turns every debt into a monster whose HP is what you still owe. Tap **HIT** to pay
+part (or all) of it; when its HP reaches 0 it is defeated. Beat them all to finish the quest.
+With **TAKE FROM BALANCE** on, each payment is also saved as a "Debts" expense. Tap a monster to
+see its payments (undo a wrong one with ×), edit it or delete it.
+
+The starting debts are in `SEED_DEBTS` in `js/store.js`. They are added once, on the first launch
+of this version; editing that list later does not change debts already on the phone.
+
 ## Category icons
 
 Categories without their own icon show a coloured "?" block. Drawn icons go in `js/sprites.js`:

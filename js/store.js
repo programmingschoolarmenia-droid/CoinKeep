@@ -1,4 +1,4 @@
-// Data layer: categories + transactions, saved on the device (localStorage).
+// Data layer: categories, transactions and debts, saved on the device (localStorage).
 
 const KEY = 'coinkeep:data:v1';
 export const MAX_AMOUNT = 999999999999;
@@ -8,8 +8,17 @@ const listeners = new Set();
 let data = load();
 
 function empty() {
-  return { v: 1, categories: [], transactions: [] };
+  return { v: 1, categories: [], transactions: [], debts: [], debtsSeeded: false };
 }
+
+// The debts the app starts with (added once; after that they live in saved data like the rest).
+const SEED_DEBTS = [
+  { name: 'Ineco', total: 504544, due: '2027-01-01', note: '' },
+  { name: 'Fast Bank', total: 100000, due: '', note: '' },
+  { name: 'Heraxos', total: 350000, due: '2026-12-21', note: 'Due date not sure (21?)' },
+  { name: 'Amio Voski', total: 2200000, due: '2027-01-08', note: '' },
+  { name: 'Amio Voski Tatenc', total: 1970000, due: '2027-01-08', note: '' },
+];
 
 function uid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -59,9 +68,34 @@ function sanitize(d) {
         categoryId: typeof t.categoryId === 'string' ? t.categoryId : null,
         categoryName: typeof t.categoryName === 'string' ? t.categoryName : '?',
         ts,
+        ...(typeof t.debtPay === 'string' ? { debtPay: t.debtPay } : {}),
       });
     }
   }
+  if (Array.isArray(d.debts)) {
+    for (const x of d.debts) {
+      if (!x || typeof x.id !== 'string' || typeof x.name !== 'string') continue;
+      const total = Math.round(Number(x.total));
+      if (!Number.isFinite(total) || total <= 0) continue;
+      const payments = [];
+      if (Array.isArray(x.payments)) {
+        for (const p of x.payments) {
+          const amount = Math.round(Number(p && p.amount));
+          const ts = Number(p && p.ts);
+          if (!p || typeof p.id !== 'string' || !Number.isFinite(amount) || amount <= 0 || !Number.isFinite(ts)) continue;
+          payments.push({ id: p.id, amount, ts, txId: typeof p.txId === 'string' ? p.txId : null });
+        }
+      }
+      out.debts.push({
+        id: x.id, name: x.name, total,
+        due: typeof x.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.due) ? x.due : '',
+        note: typeof x.note === 'string' ? x.note : '',
+        createdAt: Number(x.createdAt) || 0,
+        payments,
+      });
+    }
+  }
+  out.debtsSeeded = d.debtsSeeded === true;
   return out;
 }
 
@@ -165,14 +199,165 @@ export function addTransaction({ type, amount, categoryId }) {
 }
 
 export function deleteTransaction(id) {
+  const before = snapshot();
   const idx = data.transactions.findIndex(t => t.id === id);
   if (idx < 0) return false;
   const [removed] = data.transactions.splice(idx, 1);
+  // a debt payment taken from the balance goes away together with its expense
+  if (removed.debtPay) {
+    for (const d of data.debts) d.payments = d.payments.filter(p => p.id !== removed.debtPay);
+  }
   if (!save()) {
-    data.transactions.splice(idx, 0, removed);
+    restore(before);
     return false;
   }
   emit({ kind: 'tx', removed });
+  return true;
+}
+
+function snapshot() {
+  return JSON.stringify(data);
+}
+
+function restore(snap) {
+  data = sanitize(JSON.parse(snap));
+}
+
+// ---------- debts ----------
+
+export const DEBT_CATEGORY = 'Debts';
+
+export function debts() {
+  return data.debts;
+}
+
+export function debtById(id) {
+  return data.debts.find(d => d.id === id) || null;
+}
+
+export function debtPaid(d) {
+  return d.payments.reduce((s, p) => s + p.amount, 0);
+}
+
+export function debtLeft(d) {
+  return Math.max(0, d.total - debtPaid(d));
+}
+
+export function debtTotals() {
+  let total = 0, paid = 0, open = 0, closed = 0;
+  for (const d of data.debts) {
+    total += d.total;
+    paid += Math.min(d.total, debtPaid(d));
+    if (debtLeft(d) > 0) open++; else closed++;
+  }
+  return { total, paid, left: total - paid, open, closed, count: data.debts.length };
+}
+
+function cleanDebtFields({ name, total, due, note }) {
+  name = normName(name || '');
+  if (!name) return { error: 'EMPTY' };
+  if (Array.from(name).length > MAX_NAME) return { error: 'LONG' };
+  total = Math.round(Number(total));
+  if (!Number.isFinite(total) || total <= 0 || total > MAX_AMOUNT) return { error: 'AMOUNT' };
+  due = typeof due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : '';
+  note = String(note || '').trim().slice(0, 60);
+  return { name, total, due, note };
+}
+
+export function addDebt(fields) {
+  const f = cleanDebtFields(fields);
+  if (f.error) return f;
+  const debt = { id: uid(), ...f, createdAt: Date.now(), payments: [] };
+  data.debts.push(debt);
+  if (!save()) {
+    data.debts.pop();
+    return { error: 'SAVE' };
+  }
+  emit({ kind: 'debt' });
+  return { debt };
+}
+
+export function updateDebt(id, fields) {
+  const d = debtById(id);
+  if (!d) return { error: 'MISSING' };
+  const f = cleanDebtFields(fields);
+  if (f.error) return f;
+  if (f.total < debtPaid(d)) return { error: 'BELOW_PAID' };
+  const before = snapshot();
+  Object.assign(d, f);
+  if (!save()) {
+    restore(before);
+    return { error: 'SAVE' };
+  }
+  emit({ kind: 'debt' });
+  return { debt: d };
+}
+
+/** Removes the debt. Expenses already recorded for it stay in history as plain expenses. */
+export function removeDebt(id) {
+  const before = snapshot();
+  const idx = data.debts.findIndex(d => d.id === id);
+  if (idx < 0) return false;
+  data.debts.splice(idx, 1);
+  for (const t of data.transactions) if (t.debtPay && !data.debts.some(d => d.payments.some(p => p.id === t.debtPay))) delete t.debtPay;
+  if (!save()) {
+    restore(before);
+    return false;
+  }
+  emit({ kind: 'debt' });
+  return true;
+}
+
+function debtCategory() {
+  const lower = DEBT_CATEGORY.toLowerCase();
+  let c = data.categories.find(x => x.type === 'expense' && x.name.toLowerCase() === lower);
+  if (!c) {
+    c = { id: uid(), type: 'expense', name: DEBT_CATEGORY, createdAt: Date.now() };
+    data.categories.push(c);
+  }
+  return c;
+}
+
+/** Pay part of a debt. fromBalance: also record it as an expense so the balance goes down. */
+export function payDebt(id, amount, { fromBalance = true } = {}) {
+  const d = debtById(id);
+  if (!d) return { error: 'MISSING' };
+  amount = Math.round(Number(amount));
+  const left = debtLeft(d);
+  if (!Number.isFinite(amount) || amount <= 0) return { error: 'AMOUNT' };
+  if (amount > left) return { error: 'TOO_MUCH', left };
+  const before = snapshot();
+  const ts = Date.now();
+  const payment = { id: uid(), amount, ts, txId: null };
+  if (fromBalance) {
+    const cat = debtCategory();
+    const tx = { id: uid(), type: 'expense', amount, categoryId: cat.id, categoryName: `${cat.name}`, ts, debtPay: payment.id };
+    data.transactions.push(tx);
+    payment.txId = tx.id;
+  }
+  d.payments.push(payment);
+  if (!save()) {
+    restore(before);
+    return { error: 'SAVE' };
+  }
+  emit({ kind: 'debt', paid: payment });
+  return { payment, debt: d, closed: debtLeft(d) === 0 };
+}
+
+/** Undo a payment (and the expense recorded with it). */
+export function undoPayment(debtId, paymentId) {
+  const d = debtById(debtId);
+  if (!d) return false;
+  const before = snapshot();
+  const p = d.payments.find(x => x.id === paymentId);
+  if (!p) return false;
+  d.payments = d.payments.filter(x => x.id !== paymentId);
+  data.transactions = data.transactions.filter(t => t.debtPay !== paymentId);
+  if (!save()) {
+    restore(before);
+    return false;
+  }
+  emit({ kind: 'debt' });
   return true;
 }
 
@@ -209,4 +394,12 @@ export function pref(name, fallback) {
 
 export function setPref(name, value) {
   try { localStorage.setItem('coinkeep:pref:' + name, JSON.stringify(value)); } catch (_) { /* ignore */ }
+}
+
+// first launch with debts: add the starting list once
+if (!data.debtsSeeded) {
+  const now = Date.now();
+  SEED_DEBTS.forEach((d, i) => data.debts.push({ id: uid(), ...d, createdAt: now + i, payments: [] }));
+  data.debtsSeeded = true;
+  save();
 }

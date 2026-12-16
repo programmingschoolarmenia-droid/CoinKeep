@@ -270,6 +270,66 @@ export const SPRITES = {
     'kkkkkkkkk',
   ],
 
+  // ---- debts: monsters to beat (a = main, A = shade, h = highlight, tinted per debt) ----
+  slime: [
+    '.....kkkk.....',
+    '...kkhhaaakk..',
+    '..khhaaaaaaAk.',
+    '.khaaaaaaaaaAk',
+    '.khaWWkaaWWkAk',
+    '.khaWWkaaWWkAk',
+    'khaaaaaaaaaaAk',
+    'khaaakkkkaaaAk',
+    'kaaaaaaaaaaaAk',
+    'kAaaaaaaaaaAAk',
+    '.kAAAAAAAAAAk.',
+    '..kkkkkkkkkk..',
+  ],
+  beast: [
+    '.kk..........kk.',
+    '.kWk........kWk.',
+    '.kWSk.kkkk.kSWk.',
+    '..kSkkhhhhkkSk..',
+    '..kkhaaaaaaAkk..',
+    '.khaaaaaaaaaaAk.',
+    '.khyykaaaakyyAk.',
+    '.khyykaaaakyyAk.',
+    'khaaaaaaaaaaaaAk',
+    'khaakWkWkWkWaaAk',
+    'khaakkkkkkkkaaAk',
+    'kaaaaaaaaaaaaaAk',
+    'kAaaaaaaaaaaaAAk',
+    '.kAAAAAAAAAAAAk.',
+    '..kkkkkkkkkkkk..',
+  ],
+  grave: [
+    '...kkkkkk...',
+    '..kSSSSSSk..',
+    '.kSWSSSSSDk.',
+    '.kSSSkkSSDk.',
+    '.kSSkkkkSDk.',
+    '.kSSSkkSSDk.',
+    '.kSSSkkSSDk.',
+    '.kSSSSSSSDk.',
+    '.kSSSSSSSDk.',
+    'eekkkkkkkkee',
+    'EeeEeeEeeEee',
+  ],
+  sword: [
+    '.........kkk',
+    '........kWSk',
+    '.......kWSk.',
+    '......kWSk..',
+    '.....kWSk...',
+    '.kk.kWSk....',
+    '.kgkWSk.....',
+    '..kgSk......',
+    '..kGgk......',
+    '.kgkkGk.....',
+    'kgk..kk.....',
+    'kk..........',
+  ],
+
   // Default category icon: a "?" block tinted per category (a = main, A = shade, h = highlight)
   mystery: [
     '.kkkkkkkkkk.',
@@ -289,7 +349,7 @@ export const SPRITES = {
 
 // Category icons drawn later go here, keyed by lower-case category name.
 // e.g. CATEGORY_SPRITES['food'] = 'food'  (value = key into SPRITES)
-export const CATEGORY_SPRITES = {};
+export const CATEGORY_SPRITES = { debts: 'sword' };
 
 const unitCache = new Map();
 
@@ -355,6 +415,11 @@ export function categoryPalette(name) {
     A: `hsl(${hue} 62% 38%)`,
     h: `hsl(${hue} 90% 78%)`,
   };
+}
+
+/** A debt's monster: a horned beast for big debts, a slime for the rest, coloured by name. */
+export function monsterEl(name, big, scale = 3, cls = '') {
+  return spriteEl(big ? 'beast' : 'slime', scale, { pal: categoryPalette(name), cls });
 }
 
 export function categoryIcon(name, scale = 3, cls = '') {
