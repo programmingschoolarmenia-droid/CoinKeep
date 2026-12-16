@@ -330,6 +330,30 @@ export const SPRITES = {
     'kk..........',
   ],
 
+  // ---- sound on / off ----
+  speaker: [
+    '....kk.....',
+    '...kWk...y.',
+    'kkkWSk.y..y',
+    'kWWWSk..y.y',
+    'kWWWSk..y.y',
+    'kWWWSk..y.y',
+    'kkkWSk.y..y',
+    '...kWk...y.',
+    '....kk.....',
+  ],
+  muted: [
+    '....kk.....',
+    '...kWk.....',
+    'kkkWSk.....',
+    'kWWWSk.r..r',
+    'kWWWSk..rr.',
+    'kWWWSk..rr.',
+    'kkkWSk.r..r',
+    '...kWk.....',
+    '....kk.....',
+  ],
+
   // Default category icon: a "?" block tinted per category (a = main, A = shade, h = highlight)
   mystery: [
     '.kkkkkkkkkk.',

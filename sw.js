@@ -1,6 +1,6 @@
 // Offline support: the whole app is cached on the phone.
 // Bump VERSION whenever any file changes so phones pick up the update on next launch.
-const VERSION = 'coinkeep-v2';
+const VERSION = 'coinkeep-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ASSETS = [
   './js/fx.js',
   './js/ui.js',
   './js/debts.js',
+  './js/sound.js',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

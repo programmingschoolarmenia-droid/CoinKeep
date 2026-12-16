@@ -30,6 +30,12 @@ see its payments (undo a wrong one with ×), edit it or delete it.
 The starting debts are in `SEED_DEBTS` in `js/store.js`. They are added once, on the first launch
 of this version; editing that list later does not change debts already on the phone.
 
+## Sounds
+
+All sound effects are 8-bit sounds synthesized in code (`js/sound.js`), so there are no audio files
+and they work offline. The speaker button on Home and Debts turns them on or off. On iPhone, sound
+starts after your first tap, and the silent switch mutes it.
+
 ## Category icons
 
 Categories without their own icon show a coloured "?" block. Drawn icons go in `js/sprites.js`:

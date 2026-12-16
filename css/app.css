@@ -1177,3 +1177,10 @@ body.sheet-open .actions .pbtn { animation: none; }
 .debt-form .range-field { gap: 8px; }
 
 .fx-amount.dmg { color: var(--gold-h); animation: floatUp 1.6s var(--bounce) forwards; }
+
+/* ---------------- sound toggle ---------------- */
+.period-top { display: flex; gap: 8px; align-items: stretch; }
+.period-top .seg { flex: 1; min-width: 0; }
+.sound-btn { width: 48px; min-height: 44px; background: var(--panel2); flex-shrink: 0; }
+.page-head .sound-btn { height: 44px; }
+.sound-btn.off { background: #2a1430; }

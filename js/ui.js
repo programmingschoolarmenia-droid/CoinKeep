@@ -2,6 +2,7 @@
 
 import { pxText, setPxText } from './font.js';
 import { spriteEl } from './sprites.js';
+import { sfx, isOn as soundOn, setOn as setSound } from './sound.js';
 
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -67,6 +68,7 @@ export function openSheet({ title, titleCls = '', body, onClose, cls = '' }) {
   const wrap = h('div', { class: 'sheet-wrap' }, backdrop, panel);
   layer().appendChild(wrap);
   document.body.classList.add('sheet-open');
+  sfx.open();
 
   let closed = false;
   const api = {
@@ -149,6 +151,7 @@ export function confirmDialog({ title, lines = [], ok = 'OK', cancel = 'CANCEL',
 let toastTimer = 0;
 export function toast(msg, kind = '') {
   const el = document.getElementById('toast');
+  if (kind === 'bad') sfx.error();
   el.className = 'pbox ' + kind;
   el.textContent = '';
   el.append(pxText(msg, 2, { bold: true }));
@@ -185,8 +188,38 @@ export function tweenNumber(el, from, to, { dur = 900, delay = 0, format, scaleF
   state.raf = requestAnimationFrame(frame);
 }
 
-/** Visual press feedback for any tappable pixel element. */
+// ---------- sound on/off button (every copy stays in sync) ----------
+const soundBtns = new Set();
+function syncSoundBtns() {
+  for (const b of soundBtns) {
+    b.textContent = '';
+    b.append(spriteEl(soundOn() ? 'speaker' : 'muted', 2.5));
+    b.setAttribute('aria-label', soundOn() ? 'Sound on' : 'Sound off');
+    b.classList.toggle('off', !soundOn());
+  }
+}
+export function soundToggle(cls = '') {
+  const b = h('button', { class: 'icon-btn sound-btn pbox ' + cls });
+  b.addEventListener('click', () => {
+    setSound(!soundOn());
+    syncSoundBtns();
+    replay(b, 'boing');
+    toast(soundOn() ? 'SOUND ON' : 'SOUND OFF', 'good');
+  });
+  soundBtns.add(b);
+  syncSoundBtns();
+  return b;
+}
+
+/** Visual press feedback (and a little click sound) for any tappable pixel element. */
 export function bindPress(root) {
+  root.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t || t.disabled) return;
+    if (t.classList.contains('key')) sfx.key();
+    else if (t.classList.contains('tab')) sfx.tab();
+    else if (t.matches('.seg-btn, .chip, .tile, .cal-day, .month-cell, .sort-opt, .nav-arrow, .period-label')) sfx.tap();
+  }, true);
   root.addEventListener('touchstart', e => {
     const t = e.target.closest('.pbtn, .tile, .chip, .icon-btn, .key, .tab, .row-main, .seg-btn, .cal-day, .month-cell, .boss-main, .new-debt, .toggle-row');
     if (t) t.classList.add('pressed');

@@ -3,7 +3,7 @@ import { pxText, setPxText, fitScale, clip } from './font.js';
 import { spriteEl, categoryIcon } from './sprites.js';
 import { Scene } from './scene.js';
 import { incomeFx, expenseFx, chestHop, poofAt, sparkleAt } from './fx.js';
-import { h, replay, openSheet, confirmDialog, toast, tweenNumber, bindPress } from './ui.js';
+import { h, replay, openSheet, confirmDialog, toast, tweenNumber, bindPress, soundToggle } from './ui.js';
 import * as T from './time.js';
 import { buildDebts, renderDebts, isBusy as debtsBusy } from './debts.js';
 
@@ -239,7 +239,7 @@ function buildHome() {
   view.append(
     h('div', { class: 'view-inner' },
       h('header', { class: 'period' },
-        modeSeg.el,
+        h('div', { class: 'period-top' }, modeSeg.el, soundToggle()),
         h('div', { class: 'period-nav' }, prev, home.labelBtn, next)),
       hero,
       h('div', { class: 'totals' }, home.incCard, home.expCard),

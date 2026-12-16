@@ -4,7 +4,7 @@
 import * as store from './store.js';
 import { pxText, setPxText, fitScale, clip } from './font.js';
 import { spriteEl, monsterEl } from './sprites.js';
-import { h, replay, openSheet, confirmDialog, toast, tweenNumber } from './ui.js';
+import { h, replay, openSheet, confirmDialog, toast, tweenNumber, soundToggle } from './ui.js';
 import { hitFx, defeatFx, victoryFx, poofAt, sparkleAt } from './fx.js';
 import * as T from './time.js';
 
@@ -88,7 +88,7 @@ export function buildDebts(view) {
   addBtn.addEventListener('click', () => openDebtForm(null));
 
   view.append(h('div', { class: 'view-inner' },
-    h('header', { class: 'page-head' }, pxText('DEBTS', 3.5, { bold: true, cls: 'page-title' })),
+    h('header', { class: 'page-head' }, pxText('DEBTS', 3.5, { bold: true, cls: 'page-title' }), soundToggle()),
     el.quest,
     h('div', { class: 'section-title' }, el.listTitle),
     el.list,

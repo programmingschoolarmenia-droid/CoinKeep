@@ -3,6 +3,7 @@
 
 import { spriteCanvas } from './sprites.js';
 import { pxText, fitScale } from './font.js';
+import { sfx } from './sound.js';
 
 const U = 3; // CSS px per art pixel
 const cvs = document.getElementById('fx');
@@ -213,6 +214,7 @@ export function incomeFx(amountText, amount, chest) {
       },
       onEnd() {
         landed++;
+        sfx.coin();
         chest.gulp();
         sparkle(tx + rand(-8, 8), mouth - rand(4, 18));
         if (landed % 3 === 0) bits(tx, mouth, 3, GOLD, { up: 180, spread: 80, life: 0.6 });
@@ -222,6 +224,7 @@ export function incomeFx(amountText, amount, chest) {
 
   const finale = (lastDelay + 0.65) * 1000;
   setTimeout(() => {
+    sfx.income();
     bits(cx, mouth, 46, PARTY, { up: 520, spread: 230, life: 1.5 });
     for (let i = 0; i < 6; i++) sparkle(cx + rand(-70, 70), mouth - rand(10, 90), i * 0.07);
     floatText(amountText, cx, r.top - 6, 'inc');
@@ -241,6 +244,7 @@ export function expenseFx(amountText, amount, chest) {
   chest.shake();
   flash('red');
   setTimeout(() => {
+    sfx.expense();
     chest.open();
     poof(cx, mouth);
     bits(cx, mouth, 10, ['#c9c2e0', '#ffffff', '#6d6390'], { up: 160, spread: 90, life: 0.6 });
@@ -264,6 +268,8 @@ export function expenseFx(amountText, amount, chest) {
       draw(p) {
         const a = p.age - p.delay;
         const flapUp = Math.floor(a * 12) % 2 === 0;
+        if (flapUp !== p.up && a < 1.2 && Math.random() < 0.25) sfx.flap();
+        p.up = flapUp;
         const wing = flapUp ? 'wingUp' : 'wingDown';
         const alpha = a > 1.8 ? Math.max(0, 1 - (a - 1.8) / 0.6) : 1;
         drawSprite(wing, p.x - 14, p.y - 2, { flip: true, alpha });
@@ -286,6 +292,7 @@ export function chestHop(chest) {
   const cx = r.left + r.width / 2;
   const mouth = r.top + r.height * 0.42;
   chest.open();
+  sfx.hop();
   const vx = rand(-40, 40);
   add({
     life: 1.0, x: cx, y: mouth, vy: -330,
@@ -298,6 +305,7 @@ export function chestHop(chest) {
     },
     draw(p) { drawCoin(p.x, p.y, p.age, 1, 14); },
     onEnd() {
+      sfx.coin();
       chest.gulp();
       sparkle(cx + rand(-10, 10), mouth - 10);
       sparkle(cx + rand(-20, 20), mouth - 24, 0.08);
@@ -309,12 +317,14 @@ export function chestHop(chest) {
 
 /** Small burst used when something is removed. */
 export function poofAt(x, y) {
+  sfx.poof();
   poof(x, y);
   bits(x, y, 10, ['#c9c2e0', '#ffffff', '#6d6390'], { up: 150, spread: 90, life: 0.6 });
 }
 
 /** Little celebratory burst used when a category is created. */
 export function sparkleAt(x, y) {
+  sfx.sparkle();
   for (let i = 0; i < 4; i++) sparkle(x + rand(-24, 24), y + rand(-18, 18), i * 0.06);
   bits(x, y, 14, PARTY, { up: 260, spread: 130, life: 0.9 });
 }
@@ -325,6 +335,7 @@ const HIT_WORDS = ['POW!', 'BAM!', 'WHACK!', 'CRIT!', 'SMASH!', 'HIT!'];
 
 /** A payment lands on a debt monster at (x, y). */
 export function hitFx(x, y, dmgText) {
+  sfx.hit();
   flash('gold');
   for (let i = 0; i < 3; i++) sparkle(x + rand(-30, 30), y + rand(-24, 12), i * 0.05);
   bits(x, y, 18, GOLD, { up: 300, spread: 160, life: 0.9 });
@@ -334,6 +345,7 @@ export function hitFx(x, y, dmgText) {
 
 /** A debt is fully paid: the monster bursts. */
 export function defeatFx(x, y) {
+  sfx.defeat();
   poof(x, y);
   poof(x - 18, y + 6, 0.08);
   poof(x + 18, y + 4, 0.14);
@@ -344,6 +356,7 @@ export function defeatFx(x, y) {
 
 /** Every debt is closed. */
 export function victoryFx() {
+  sfx.victory();
   flash('gold');
   for (let w = 0; w < 4; w++) {
     setTimeout(() => {
